@@ -1,20 +1,24 @@
-# Pipeline de Streaming en Tiempo Real: Apache Kafka, MongoDB y PySpark
+# Arquitectura de Streaming en Tiempo Real con Apache Kafka, MongoDB y PySpark
 
-Proyecto práctico de procesamiento de telemetría IoT en tiempo real utilizando Apache Kafka (en modo KRaft), MongoDB para persistencia documental y Apache Spark Structured Streaming para análisis continuo.
+## Descripción General
+Este proyecto implementa una arquitectura completa de ingestión, enrutamiento, persistencia y análisis de eventos en tiempo real simulando una red de sensores IoT en un entorno de invernadero inteligente. 
 
-## Estructura del Proyecto
+El flujo de datos integra tres tecnologías fundamentales del ecosistema Big Data:
+1. **Apache Kafka (Modo KRaft):** Actúa como el bus de mensajería distribuido de alto rendimiento, eliminando la dependencia de ZooKeeper y gestionando los flujos de eventos mediante *topics* desacoplados.
+2. **MongoDB:** Funciona como almacén documental NoSQL para la persistencia de telemetría enriquecida y el registro histórico de anomalías térmicas.
+3. **Apache Spark (Structured Streaming):** Procesa los flujos en tiempo real mediante micro-lotes (*micro-batches*), realizando agregaciones con estado y cálculos sobre ventanas deslizantes con tolerancia a eventos tardíos (*watermarks*).
+
+---
+
+## Arquitectura y Flujo de Datos
 
 ```text
-Kafka/
-├── docker-compose.yml              # Infraestructura de Kafka (KRaft) y MongoDB
-├── README.md                       # Documentación e instrucciones de ejecución
-├── Actividad_1/
-│   ├── productor_iot.py            # Simulador de sensores hacia 'telemetria-iot'
-│   └── consumidor_iot.py           # Enriquecimiento de datos y carga a MongoDB
-├── Actividad_2/
-│   ├── productor_sensor.py         # Emisión continua hacia 'telemetria-bruta'
-│   ├── filtro_alertas.py           # Filtrado de temperaturas > 30°C hacia 'alertas-criticas'
-│   └── consumidor_mongodb.py       # Persistencia de alertas críticas en MongoDB
-└── Actividad_3/
-    ├── spark_conteo.py             # Conteo acumulado por sensor (Structured Streaming)
-    └── spark_ventana.py            # Temperatura media en ventanas deslizantes (30s / 10s)
+[Sensores IoT] ---> (Topic: telemetria-iot) ---> [Consumidor Enriquecedor] ---> [MongoDB: telemetria_enriquecida]
+
+[Sensores IoT] ---> (Topic: telemetria-bruta) ---> [Filtro > 30°C] ---> (Topic: alertas-criticas)
+                                                                                 |
+                                                     +---------------------------+---------------------------+
+                                                     |                                                       |
+                                                     v                                                       v
+                                     [Consumidor Persistencia]                               [Spark Structured Streaming]
+                                 [MongoDB: alertas_temperatura]                      (Conteo Acumulado y Ventanas 30s/10s)
